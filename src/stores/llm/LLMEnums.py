@@ -1,6 +1,6 @@
 from enum import Enum
 
-class LLmEnums(Enum):
+class LLMProviderEnum(Enum):
     OPENAI = "OPENAI"
     COHERE = "COHERE"
 
@@ -10,9 +10,9 @@ class OpenAIEnums(Enum):
     USER = "user"
 
 class CoHereEnums(Enum):
-    SYSTEM = "SYSTEM"
-    ASSISTANT = "CHATBOT"
-    USER = "USER"
+    SYSTEM = "system"
+    ASSISTANT = "assistant"
+    USER = "user"
 
     DOCUMENT = "search_document"
     QUERY = "search_query"
