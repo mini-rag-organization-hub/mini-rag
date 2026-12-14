@@ -7,8 +7,8 @@ class Settings(BaseSettings):
     FILE_ALLOWED_TYPES: list
     FILE_MAX_SIZE: int
     FILE_CHUNK_SIZE: int
-    MONGODB_URL: str
-    MONGODB_DATABASE:str
+    # MONGODB_URL: str
+    # MONGODB_DATABASE:str
     GENERATION_BACKEND :str 
     EMBEDDING_BACKEND :str
     OPENAI_API_KEY :str = None
@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     VECTOR_DB_DISTANCE_METHOD :str = None
     PRIMARY_LANGUAGE : str = "en"
     DEFAULT_LANGUAGE : str = "en"
+
+    POSTGRES_USERNAME : str
+    POSTGRES_PASSWORD : str
+    POSTGRES_HOST : str 
+    POSTGRES_PORT : int
+    POSTGRES_MAIN_DATABASE : str
 
     class Config:
         env_file = ".env"

@@ -24,7 +24,7 @@ data_router = APIRouter(
     )
 
 @data_router.post("/upload/{project_id}")
-async def upload_data(request : Request ,file : UploadFile , project_id : str, app_config : Settings = Depends(get_settings)
+async def upload_data(request : Request ,file : UploadFile , project_id : int, app_config : Settings = Depends(get_settings)
                       ):
 
     project_model = await ProjectModel.create_instance (db_client= request.app.db_client)
@@ -69,7 +69,7 @@ async def upload_data(request : Request ,file : UploadFile , project_id : str, a
     asset_model = await AssetModel.create_instance( db_client= request.app.db_client)
 
     asset_resource = Asset(
-        asset_project_id = project.id,
+        asset_project_id = project.project_id,
         asset_type  = AssetTypeEnum.FILE.value,
         asset_name = file_id,
         asset_size = os.path.getsize(file_path),
@@ -80,7 +80,7 @@ async def upload_data(request : Request ,file : UploadFile , project_id : str, a
     return JSONResponse(
         content = {
             "signal" : ResponseSignal.FILE_UPLOAD_SUCCESS.value,
-            "file_id": str(asset_record.id)     
+            "file_id": str(asset_record.asset_id)     
         }
     )
 
@@ -89,7 +89,7 @@ async def upload_data(request : Request ,file : UploadFile , project_id : str, a
 
 @data_router.post("/process/{project_id}")
 
-async def process_endpoint(request: Request , project_id : str , process_request : ProcessRequest):
+async def process_endpoint(request: Request , project_id : int , process_request : ProcessRequest):
     project_model = await ProjectModel.create_instance(db_client= request.app.db_client)
     project = await project_model.get_project_or_insert_one(project_id= project_id) 
 
@@ -104,7 +104,7 @@ async def process_endpoint(request: Request , project_id : str , process_request
 
     if process_request.file_id :
         asset_record = await asset_model.get_asset_record(
-             asset_project_id= project.id,
+             asset_project_id= project.project_id,
              asset_name=process_request.file_id
         )
 
@@ -117,17 +117,17 @@ async def process_endpoint(request: Request , project_id : str , process_request
                          )
              
         project_files_ids = {
-             asset_record.id : asset_record.asset_name
+             asset_record.assert_id : asset_record.asset_name
         }
 
     else:
         
         project_files =await asset_model.get_all_project_assets(
-            asset_project_id= project.id,
+            asset_project_id= project.project_id,
             asset_type=AssetTypeEnum.FILE.value
         )
         project_files_ids = {
-            record.id :record.asset_name
+            record.asset_id :record.asset_name
             for record in project_files
         }
 
@@ -151,7 +151,7 @@ async def process_endpoint(request: Request , project_id : str , process_request
 
     chunk_model = await ChunkModel.create_instance(db_client= request.app.db_client) 
     if do_reset == 1 :
-                _ = await chunk_model.delete_chunks_by_project_id(project_id=project.id)
+                _ = await chunk_model.delete_chunks_by_project_id(project_id=project.project_id)
 
     for asset_id , file_id in project_files_ids.items():
         file_content= process_controller.get_file_content(file_id= file_id)
@@ -177,7 +177,7 @@ async def process_endpoint(request: Request , project_id : str , process_request
                 chunk_text= chunk.page_content,
                 chunk_metadata=chunk.metadata,
                 chunk_order=i+1,
-                chunk_project_id=project.id,
+                chunk_project_id=project.project_id,
                 chunk_asset_id =  asset_id
             )
             for i, chunk in enumerate(file_chunks)
