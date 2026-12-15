@@ -2,6 +2,7 @@ from ..LLMInterface import LLMInterface
 import cohere
 import logging
 from ..LLMEnums import CoHereEnums,DocumentTypeEnum
+from typing import List ,Union
 
 class CoHereProvider(LLMInterface):
     def __init__(self, api_key : str ,
@@ -66,12 +67,16 @@ class CoHereProvider(LLMInterface):
 
         return response.text  #response.message.content[0].text
 
-    def embed_text(self, text : str , document_type : str = None) :
+    def embed_text(self, text : Union[str, list[str]] , document_type : str = None) :
     
         if not self.client:
             self.logger.error("Client not set for CoHere")
             return None
-                
+
+        if isinstance(text ,str):
+            text = [text]
+
+        
         if not self.embedding_model_id:
             self.logger.error("Embeding model not set for CoHere")
             return None
@@ -83,14 +88,14 @@ class CoHereProvider(LLMInterface):
 
         response = self.client.embed(
             model = self.embedding_model_id,
-            texts = [self.process_text(text)],
+            texts = [self.process_text(t) for t in text],
             input_type = input_type,
             embedding_types = ['float'])
         if not response or not response.embeddings or not response.embeddings.float_:
             self.logger.error("Error while embedding text with CoHere")
             return None
         
-        return response.embeddings.float[0]
+        return [ f for f in response.embeddings.float ]
 
 
     def construct_prompt(self,prompt:str , role : str):

@@ -43,7 +43,7 @@ async def startup_span():
     )
 
     llm_provider_factory = LLMProviderFactory(config=settings)
-    vectordb_provider_factory = VectorDBProviderFactory(config = settings)
+    vectordb_provider_factory = VectorDBProviderFactory(config = settings,db_client = app.db_client )
     app.generation_client = llm_provider_factory.create(provider=settings.GENERATION_BACKEND)
     app.generation_client.set_generation_model(model_id=settings.GENERATION_MODEL_ID)
 
@@ -52,7 +52,7 @@ async def startup_span():
                                             embedding_size=settings.EMBEDDING_MODEL_SIZE)
 
     app.vectordb_client = vectordb_provider_factory.create(provider=settings.VECTOR_DB_BACKEND)
-    app.vectordb_client.connect()
+    await app.vectordb_client.connect()
     app.template_parser = TemplateParser(
         language = settings.PRIMARY_LANGUAGE,
         default_language = settings.DEFAULT_LANGUAGE
@@ -62,7 +62,7 @@ async def startup_span():
 async def shutdown_span():
     # app.mongo_conn.close()
     app.db_engine.dispose()
-    app.vectordb_client.disconnect()
+    await app.vectordb_client.disconnect()
 
 
 app.on_event("startup")(startup_span)
