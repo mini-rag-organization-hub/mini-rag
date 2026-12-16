@@ -11,7 +11,7 @@ class ProjectController(BaseController):
     def get_project_path(self, project_id :str):
         self.project_dir = os.path.join(
             self.files_dir,
-            project_id
+            str(project_id)
         )
         if not os.path.exists(self.project_dir):
             os.makedirs(self.project_dir)

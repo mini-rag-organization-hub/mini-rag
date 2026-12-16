@@ -2,6 +2,7 @@ from ..LLMInterface import LLMInterface
 import cohere
 import logging
 from ..LLMEnums import CoHereEnums,DocumentTypeEnum
+from typing import List ,Union
 
 class CoHereProvider(LLMInterface):
     def __init__(self, api_key : str ,
@@ -18,7 +19,7 @@ class CoHereProvider(LLMInterface):
         self.embedding_model_id = None
         self.embedding_size = None
 
-        self.client = cohere.ClientV2(
+        self.client = cohere.Client(
             api_key= self.api_key
         )
         self.enums = CoHereEnums
@@ -49,29 +50,33 @@ class CoHereProvider(LLMInterface):
 
         response = self.client.chat(
             model = self.generation_model_id,
-            # chat_history= chat_history,
-            messages= chat_history  + [self.construct_prompt(prompt, self.enums.USER.value)] ,
+            chat_history= chat_history,
+            message=   self.process_text(prompt) ,
             temperature = temperature,
             max_tokens = max_output_tokens
 
         )
 
-        if not response or not response.message or not response.message.content:
+        if not response or not response.text: # if not response or not response.message or not response.message.content:
             self.logger.error("No response from CoHere")
             return None
 
-        for item in response.message.content:
-            if getattr(item, "type", None) == "text":
-                return item.text
+        # for item in response.message.content:
+        #     if getattr(item, "type", None) == "text":
+        #         return item.text
 
-        return response.message.content[0].text
+        return response.text  #response.message.content[0].text
 
-    def embed_text(self, text : str , document_type : str = None) :
+    def embed_text(self, text : Union[str, list[str]] , document_type : str = None) :
     
         if not self.client:
             self.logger.error("Client not set for CoHere")
             return None
-                
+
+        if isinstance(text ,str):
+            text = [text]
+
+        
         if not self.embedding_model_id:
             self.logger.error("Embeding model not set for CoHere")
             return None
@@ -83,19 +88,19 @@ class CoHereProvider(LLMInterface):
 
         response = self.client.embed(
             model = self.embedding_model_id,
-            texts = [self.process_text(text)],
+            texts = [self.process_text(t) for t in text],
             input_type = input_type,
             embedding_types = ['float'])
         if not response or not response.embeddings or not response.embeddings.float_:
             self.logger.error("Error while embedding text with CoHere")
             return None
         
-        return response.embeddings.float_[0]
+        return [ f for f in response.embeddings.float ]
 
 
     def construct_prompt(self,prompt:str , role : str):
         return {
             "role" : role,
-            "content" : self.process_text(prompt)
+            "text" : prompt
             }
                 
