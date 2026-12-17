@@ -186,3 +186,4 @@ volumes:
   grafana_data:
   rabbitmq_data:
   redis_data:
+  celery_beat_data:
